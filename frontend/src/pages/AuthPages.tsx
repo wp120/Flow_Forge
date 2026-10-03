@@ -7,11 +7,24 @@ import { useAuth } from "../contexts/AuthContext";
 
 export function Login() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, demoLogin } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  async function handleDemoLogin() {
+    setError("");
+    setSubmitting(true);
+    try {
+      await demoLogin("USER");
+      navigate("/");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to start the demo.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -64,6 +77,9 @@ export function Login() {
             {submitting ? "Signing in…" : "Sign in"} <ChevronRight size={16} />
           </Button>
         </form>
+        <Button variant="secondary" onClick={handleDemoLogin} disabled={submitting}>
+          Try Demo
+        </Button>
         <div className="auth-switch">
           New to FlowForge?{" "}
           <Link to="/register">Register your organization</Link>
@@ -75,13 +91,26 @@ export function Login() {
 
 export function Register() {
   const navigate = useNavigate();
-  const { register } = useAuth();
+  const { register, demoLogin } = useAuth();
   const [companyName, setCompanyName] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  async function handleDemoLogin() {
+    setError("");
+    setSubmitting(true);
+    try {
+      await demoLogin("USER");
+      navigate("/");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to start the demo.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -154,6 +183,9 @@ export function Register() {
             <ChevronRight size={16} />
           </Button>
         </form>
+        <Button variant="secondary" onClick={handleDemoLogin} disabled={submitting}>
+          Try Demo
+        </Button>
       </div>
     </AuthLayout>
   );

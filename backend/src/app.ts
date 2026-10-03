@@ -20,6 +20,7 @@ export type AuthUser = {
   status: UserStatus;
   email: string;
   name: string;
+  isDemo: boolean;
   department?: string | null;
 };
 
@@ -147,6 +148,7 @@ function createToken(user: AuthUser) {
       role: user.role,
       status: user.status,
       name: user.name,
+      isDemo: user.isDemo,
       department: user.department ?? null,
     },
     JWT_SECRET as jwt.Secret,
@@ -175,6 +177,7 @@ function clearAuthCookie(res: Response) {
 
 function sanitizeUser(
   user: Pick<User, "id" | "name" | "email" | "companyId" | "role" | "status" | "department">,
+  isDemo = false,
 ) {
   return {
     id: user.id,
@@ -184,6 +187,7 @@ function sanitizeUser(
     role: user.role,
     status: user.status,
     department: user.department ?? null,
+    isDemo,
   };
 }
 
@@ -195,6 +199,7 @@ export function getAuthenticatedUserFromToken(token: string) {
     status: UserStatus;
     companyId: string;
     name: string;
+    isDemo?: boolean;
     department?: string | null;
   };
 }
@@ -234,6 +239,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
       status: user.status,
       email: user.email,
       name: user.name,
+      isDemo: payload.isDemo === true,
       department: user.department ?? null,
     };
 
@@ -308,6 +314,7 @@ app.post("/api/auth/register", async (req, res) => {
       status: result.user.status,
       email: result.user.email,
       name: result.user.name,
+      isDemo: false,
     };
 
     const token = createToken(authUser);
@@ -354,6 +361,7 @@ app.post("/api/auth/login", async (req, res) => {
       status: user.status,
       email: user.email,
       name: user.name,
+      isDemo: false,
     };
 
     const token = createToken(authUser);
@@ -367,6 +375,41 @@ app.post("/api/auth/login", async (req, res) => {
     console.error("Login error:", error);
     return res.status(500).json({ message: "Unable to log in right now." });
   }
+});
+
+app.post("/api/auth/demo-login", async (req, res) => {
+  const role = req.body?.role;
+  if (role !== "ADMIN" && role !== "USER") {
+    return res.status(400).json({ message: "Role must be ADMIN or USER." });
+  }
+
+  const configuredEmail = role === "ADMIN"
+    ? process.env.DEMO_ADMIN_USER_ID
+    : process.env.DEMO_USER_ID;
+  if (!configuredEmail) {
+    return res.status(503).json({ message: `Demo ${role.toLowerCase()} account is not configured.` });
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { email: configuredEmail.trim().toLowerCase() },
+  });
+  if (!user || user.status !== "ACTIVE" || user.role !== role) {
+    return res.status(503).json({ message: `Configured demo ${role.toLowerCase()} account is unavailable.` });
+  }
+
+  const authUser: AuthUser = {
+    userId: user.id,
+    companyId: user.companyId,
+    role: user.role,
+    status: user.status,
+    email: user.email,
+    name: user.name,
+    isDemo: true,
+    department: user.department,
+  };
+
+  setAuthCookie(res, createToken(authUser));
+  return res.status(200).json({ message: "Demo login successful.", user: sanitizeUser(user, true) });
 });
 
 app.post("/api/auth/logout", (req, res) => {
@@ -393,7 +436,7 @@ app.get("/api/auth/me", requireAuth, async (req, res) => {
     return res.status(401).json({ message: "User not found." });
   }
 
-  return res.status(200).json({ user: sanitizeUser(user) });
+  return res.status(200).json({ user: sanitizeUser(user, req.user!.isDemo) });
 });
 
 export async function requireAdmin(req: Request, res: Response, next: NextFunction) {

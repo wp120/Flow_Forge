@@ -35,8 +35,10 @@ const navItems: {
 ];
 
 export function AppShell() {
-  const { currentUser, logout } = useAuth();
+  const { currentUser, logout, demoLogin } = useAuth();
   const [open, setOpen] = useState(false);
+  const [switchingDemoRole, setSwitchingDemoRole] = useState(false);
+  const [demoSwitchError, setDemoSwitchError] = useState("");
   const [hasActionableApprovals, setHasActionableApprovals] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const location = useLocation();
@@ -97,6 +99,20 @@ export function AppShell() {
   async function handleLogout() {
     await logout();
     navigate("/login");
+  }
+
+  async function handleDemoRoleSwitch(nextRole: "ADMIN" | "USER") {
+    if (!currentUser?.isDemo || nextRole === role) return;
+    setSwitchingDemoRole(true);
+    setDemoSwitchError("");
+    try {
+      await demoLogin(nextRole);
+      navigate("/");
+    } catch (error) {
+      setDemoSwitchError(error instanceof Error ? error.message : "Unable to switch demo role.");
+    } finally {
+      setSwitchingDemoRole(false);
+    }
   }
 
   return (
@@ -191,6 +207,20 @@ export function AppShell() {
                 </small>
               </div>
             </div>
+            {currentUser?.isDemo && (
+              <label className="demo-role-switch">
+                <span>Switch role</span>
+                <select
+                  aria-label="Switch demo role"
+                  value={role}
+                  disabled={switchingDemoRole}
+                  onChange={(event) => handleDemoRoleSwitch(event.target.value as "ADMIN" | "USER")}
+                >
+                  <option value="USER">User</option>
+                  <option value="ADMIN">Admin</option>
+                </select>
+              </label>
+            )}
             <button
               type="button"
               onClick={handleLogout}
@@ -201,6 +231,7 @@ export function AppShell() {
             </button>
           </div>
         </header>
+        {demoSwitchError && <div className="error-banner demo-role-error">{demoSwitchError}</div>}
         <main className="main-content">
           <Outlet />
         </main>

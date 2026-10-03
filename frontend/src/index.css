@@ -22,6 +22,9 @@
 .timeline-item.skipped .timeline-marker { color: #748094; border-color: #cbd5e1; background: #f4f6f9; }
 .history-icon.rejected { color: #fff; background: var(--red); }
 .history-icon.skipped { color: #748094; background: #eef1f5; }
+.demo-role-switch { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; font-weight: 700; white-space: nowrap; }
+.demo-role-switch select { width: auto; min-width: 88px; padding: 7px 9px; font-size: 11px; }
+.demo-role-error { margin: 8px 42px 0; }
 .attention-empty { padding: 13px 0; color: var(--muted); font-size: 11px; }
 .pagination-controls > div { display: flex; align-items: center; gap: 12px; }
 @media (max-width: 500px) { .pagination-controls { align-items: flex-start; flex-direction: column; } .pagination-controls > div { width: 100%; justify-content: space-between; gap: 6px; } }

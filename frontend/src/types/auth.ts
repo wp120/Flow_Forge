@@ -6,6 +6,7 @@ export type CurrentUser = {
   role: "ADMIN" | "USER";
   status: "ACTIVE" | "INACTIVE";
   department: string | null;
+  isDemo: boolean;
 };
 
 export type AuthResponse = {

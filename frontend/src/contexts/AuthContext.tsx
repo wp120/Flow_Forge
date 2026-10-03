@@ -15,6 +15,7 @@ type AuthContextValue = {
   isAuthenticated: boolean;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
+  demoLogin: (role?: "ADMIN" | "USER") => Promise<void>;
   register: (payload: {
     companyName: string;
     name: string;
@@ -57,6 +58,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setCurrentUser(data.user);
   }, []);
 
+  const demoLogin = useCallback(async (role: "ADMIN" | "USER" = "USER") => {
+    const data = await apiFetch<{ user: CurrentUser; message?: string }>(
+      "/api/auth/demo-login",
+      {
+        method: "POST",
+        body: JSON.stringify({ role }),
+      },
+    );
+    setCurrentUser(data.user);
+  }, []);
+
   const register = useCallback(
     async (payload: {
       companyName: string;
@@ -92,11 +104,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: Boolean(currentUser),
       loading,
       login,
+      demoLogin,
       register,
       logout,
       refreshUser,
     }),
-    [currentUser, loading, login, logout, refreshUser, register],
+    [currentUser, loading, login, demoLogin, logout, refreshUser, register],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
