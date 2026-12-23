@@ -2,6 +2,8 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
+    { "source": "/api/(.*)", "destination": "https://flow-forge-cwpp.onrender.com/api/$1" },
+    { "source": "/health", "destination": "https://flow-forge-cwpp.onrender.com/health" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

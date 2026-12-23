@@ -1,6 +1,9 @@
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:3001"
-).replace(/\/+$/, "");
+// Leave empty in production: vercel.json proxies /api/* and /health to the Render backend.
+// For local Vite dev, set VITE_API_BASE_URL=http://localhost:3001 in .env.
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "").replace(
+  /\/+$/,
+  "",
+);
 
 function apiUrl(input: string) {
   return `${API_BASE_URL}${input.startsWith("/") ? input : `/${input}`}`;
