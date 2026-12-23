@@ -13,12 +13,45 @@ import { useAuth } from "../contexts/AuthContext";
 import { apiFetch } from "../lib/api";
 import type { RequestSummary } from "../types/workflow";
 
+type StatValue = { count: number; changePercent?: number; newThisMonth?: number };
+type OverviewStats = {
+  totalRequests: StatValue;
+  pendingApprovals: StatValue;
+  approvedRequests: StatValue;
+  rejectedRequests: StatValue;
+};
+
+function formatPercent(change: number) {
+  return change > 0 ? `+${change}%` : `${change}%`;
+}
+
+const todayLabel = new Date()
+  .toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  })
+  .toUpperCase();
+
 export function Dashboard() {
   const { currentUser } = useAuth();
   const [requests, setRequests] = useState<RequestSummary[]>([]);
   const [approvals, setApprovals] = useState<RequestSummary[]>([]);
+  const [stats, setStats] = useState<OverviewStats | null>(null);
 
   useEffect(() => {
+    async function loadStats() {
+      try {
+        const data = await apiFetch<{ stats: OverviewStats }>(
+          "/api/overview/stats",
+        );
+        setStats(data.stats);
+      } catch {
+        setStats(null);
+      }
+    }
+
     async function loadRequests() {
       try {
         const data = await apiFetch<{ requests: RequestSummary[] }>(
@@ -39,16 +72,52 @@ export function Dashboard() {
       }
     }
 
+    loadStats();
     loadRequests();
     loadApprovals();
   }, []);
 
+  const metricCards = [
+    {
+      label: "Total requests",
+      value: stats ? String(stats.totalRequests.count) : "—",
+      delta: stats ? formatPercent(stats.totalRequests.changePercent ?? 0) : "—",
+      note: "this month",
+      positive: (stats?.totalRequests.changePercent ?? 0) > 0,
+    },
+    {
+      label: "Pending approvals",
+      value: stats ? String(stats.pendingApprovals.count) : "—",
+      delta: stats ? `+${stats.pendingApprovals.newThisMonth ?? 0}` : "—",
+      note: "new this month",
+      positive: false,
+    },
+    {
+      label: "Approved requests",
+      value: stats ? String(stats.approvedRequests.count) : "—",
+      delta: stats
+        ? formatPercent(stats.approvedRequests.changePercent ?? 0)
+        : "—",
+      note: "this month",
+      positive: (stats?.approvedRequests.changePercent ?? 0) > 0,
+    },
+    {
+      label: "Rejected requests",
+      value: stats ? String(stats.rejectedRequests.count) : "—",
+      delta: stats
+        ? formatPercent(stats.rejectedRequests.changePercent ?? 0)
+        : "—",
+      note: "this month",
+      positive: false,
+    },
+  ];
+
   return (
     <>
       <PageHeader
-        eyebrow="MONDAY, SEPTEMBER 16, 2026"
+        eyebrow={todayLabel}
         title={`Good morning, ${currentUser?.name}`}
-        description="Here’s what is moving through Northstar Studio today."
+        description={`Here’s what is moving through ${currentUser?.companyName || "your organization"} today.`}
         action={
           <div className="header-actions">
             <Link to="/forms" className="button button-primary">
@@ -61,12 +130,7 @@ export function Dashboard() {
         }
       />
       <div className="metric-grid">
-        {[
-          ["Total requests", "128", "+12%", "this month"],
-          ["Pending approvals", "08", "4", "need your attention"],
-          ["Approved requests", "94", "+18%", "this month"],
-          ["Rejected requests", "06", "2", "this month"],
-        ].map(([label, value, delta, note]) => (
+        {metricCards.map(({ label, value, delta, note, positive }) => (
           <div className="metric" key={label}>
             <div className="metric-top">
               <span>{label}</span>
@@ -74,9 +138,7 @@ export function Dashboard() {
             </div>
             <strong>{value}</strong>
             <small>
-              <b className={delta.startsWith("+") ? "positive" : "neutral"}>
-                {delta}
-              </b>{" "}
+              <b className={positive ? "positive" : "neutral"}>{delta}</b>{" "}
               {note}
             </small>
           </div>

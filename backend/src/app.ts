@@ -178,6 +178,7 @@ function clearAuthCookie(res: Response) {
 function sanitizeUser(
   user: Pick<User, "id" | "name" | "email" | "companyId" | "role" | "status" | "department">,
   isDemo = false,
+  companyName?: string | null,
 ) {
   return {
     id: user.id,
@@ -187,8 +188,16 @@ function sanitizeUser(
     role: user.role,
     status: user.status,
     department: user.department ?? null,
+    ...(companyName !== undefined ? { companyName } : {}),
     isDemo,
   };
+}
+
+function findAuthUserWithCompany(email: string) {
+  return prisma.user.findUnique({
+    where: { email },
+    include: { company: { select: { name: true } } },
+  });
 }
 
 export function getAuthenticatedUserFromToken(token: string) {
@@ -322,7 +331,7 @@ app.post("/api/auth/register", async (req, res) => {
 
     return res.status(201).json({
       message: "Organization created successfully.",
-      user: sanitizeUser(result.user),
+      user: sanitizeUser(result.user, false, result.company.name),
       company: { id: result.company.id, name: result.company.name },
     });
   } catch (error) {
@@ -340,7 +349,7 @@ app.post("/api/auth/login", async (req, res) => {
   }
 
   try {
-    const user = await prisma.user.findUnique({ where: { email } });
+    const user = await findAuthUserWithCompany(email);
     if (!user) {
       return res.status(401).json({ message: "Invalid email or password." });
     }
@@ -369,7 +378,7 @@ app.post("/api/auth/login", async (req, res) => {
 
     return res.status(200).json({
       message: "Login successful.",
-      user: sanitizeUser(user),
+      user: sanitizeUser(user, false, user.company.name),
     });
   } catch (error) {
     console.error("Login error:", error);
@@ -390,9 +399,7 @@ app.post("/api/auth/demo-login", async (req, res) => {
     return res.status(503).json({ message: `Demo ${role.toLowerCase()} account is not configured.` });
   }
 
-  const user = await prisma.user.findUnique({
-    where: { email: configuredEmail.trim().toLowerCase() },
-  });
+  const user = await findAuthUserWithCompany(configuredEmail.trim().toLowerCase());
   if (!user || user.status !== "ACTIVE" || user.role !== role) {
     return res.status(503).json({ message: `Configured demo ${role.toLowerCase()} account is unavailable.` });
   }
@@ -409,7 +416,7 @@ app.post("/api/auth/demo-login", async (req, res) => {
   };
 
   setAuthCookie(res, createToken(authUser));
-  return res.status(200).json({ message: "Demo login successful.", user: sanitizeUser(user, true) });
+  return res.status(200).json({ message: "Demo login successful.", user: sanitizeUser(user, true, user.company.name) });
 });
 
 app.post("/api/auth/logout", (req, res) => {
@@ -428,6 +435,7 @@ app.get("/api/auth/me", requireAuth, async (req, res) => {
       role: true,
       status: true,
       department: true,
+      company: { select: { name: true } },
     },
   });
 
@@ -436,7 +444,7 @@ app.get("/api/auth/me", requireAuth, async (req, res) => {
     return res.status(401).json({ message: "User not found." });
   }
 
-  return res.status(200).json({ user: sanitizeUser(user, req.user!.isDemo) });
+  return res.status(200).json({ user: sanitizeUser(user, req.user!.isDemo, user.company.name) });
 });
 
 export async function requireAdmin(req: Request, res: Response, next: NextFunction) {
@@ -1412,6 +1420,75 @@ app.post("/api/workflows", requireAuth, requireAdmin, async (req, res) => {
   });
 
   return res.status(201).json({ workflow });
+});
+
+app.get("/api/overview/stats", requireAuth, requireAdmin, async (req, res) => {
+  const now = new Date();
+  const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const inThisMonth = (date: Date) => date >= startOfThisMonth;
+  const inLastMonth = (date: Date) =>
+    date >= startOfLastMonth && date < startOfThisMonth;
+
+  const submissions = await prisma.submission.findMany({
+    where: { formVersion: { form: { companyId: req.user!.companyId } } },
+    select: { status: true, submittedAt: true, updatedAt: true },
+  });
+
+  const counts = { total: 0, pending: 0, approved: 0, rejected: 0 };
+  let totalThisMonth = 0;
+  let totalLastMonth = 0;
+  let pendingThisMonth = 0;
+  let approvedThisMonth = 0;
+  let approvedLastMonth = 0;
+  let rejectedThisMonth = 0;
+  let rejectedLastMonth = 0;
+
+  for (const submission of submissions) {
+    counts.total += 1;
+    if (submission.status === "PENDING") {
+      counts.pending += 1;
+      if (inThisMonth(submission.submittedAt)) pendingThisMonth += 1;
+    }
+    if (inThisMonth(submission.submittedAt)) totalThisMonth += 1;
+    if (inLastMonth(submission.submittedAt)) totalLastMonth += 1;
+
+    if (submission.status === "APPROVED") {
+      counts.approved += 1;
+      if (inThisMonth(submission.updatedAt)) approvedThisMonth += 1;
+      if (inLastMonth(submission.updatedAt)) approvedLastMonth += 1;
+    } else if (submission.status === "REJECTED") {
+      counts.rejected += 1;
+      if (inThisMonth(submission.updatedAt)) rejectedThisMonth += 1;
+      if (inLastMonth(submission.updatedAt)) rejectedLastMonth += 1;
+    }
+  }
+
+  const percentChange = (current: number, previous: number) => {
+    if (previous === 0) return current > 0 ? 100 : 0;
+    return Math.round(((current - previous) / previous) * 100);
+  };
+
+  return res.status(200).json({
+    stats: {
+      totalRequests: {
+        count: counts.total,
+        changePercent: percentChange(totalThisMonth, totalLastMonth),
+      },
+      pendingApprovals: {
+        count: counts.pending,
+        newThisMonth: pendingThisMonth,
+      },
+      approvedRequests: {
+        count: counts.approved,
+        changePercent: percentChange(approvedThisMonth, approvedLastMonth),
+      },
+      rejectedRequests: {
+        count: counts.rejected,
+        changePercent: percentChange(rejectedThisMonth, rejectedLastMonth),
+      },
+    },
+  });
 });
 
 app.get("/api/requests", requireAuth, async (req, res) => {

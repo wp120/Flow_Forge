@@ -3,6 +3,7 @@ export type CurrentUser = {
   name: string;
   email: string;
   companyId: string;
+  companyName?: string | null;
   role: "ADMIN" | "USER";
   status: "ACTIVE" | "INACTIVE";
   department: string | null;

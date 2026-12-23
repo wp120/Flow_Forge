@@ -58,7 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setCurrentUser(data.user);
   }, []);
 
-  const demoLogin = useCallback(async (role: "ADMIN" | "USER" = "USER") => {
+  const demoLogin = useCallback(async (role: "ADMIN" | "USER" = "ADMIN") => {
     const data = await apiFetch<{ user: CurrentUser; message?: string }>(
       "/api/auth/demo-login",
       {

@@ -78,3 +78,13 @@
   --loading-bg: radial-gradient(120% 120% at 10% 10%, #1a2a46 0%, #0e1420 50%, #0a0f18 100%);
   --sidebar-shadow: 10px 0 30px #00000080; --card-shadow: 0 10px 30px #00000066;
 }
+
+.error-banner { padding: 10px 12px; margin-top: 12px; border: 1px solid var(--red-border); border-radius: 7px; color: var(--red); background: var(--soft-red); font-size: 12px; }
+.modal-backdrop { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 20px; background: #18212f66; backdrop-filter: blur(2px); }
+.modal { width: min(480px, 100%); max-height: 90vh; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--card-shadow); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 22px; border-bottom: 1px solid var(--line); }
+.modal-head h2 { font-size: 17px; letter-spacing: -.3px; }
+.modal-body { padding: 22px; }
+.modal-body .form-grid { gap: 0 13px; }
+.modal-body .field:last-child { margin-bottom: 0; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 9px; padding: 16px 22px; border-top: 1px solid var(--line); background: var(--surface-subtle); }

@@ -1,4 +1,4 @@
-import { Bell, MoreHorizontal, UserPlus } from "lucide-react";
+import { Bell, MoreHorizontal, UserPlus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button, Field, PageHeader, StatusBadge } from "../components/ui";
 import { apiFetch } from "../lib/api";
@@ -17,6 +17,7 @@ export function UsersPage() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [showAddUser, setShowAddUser] = useState(false);
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -38,6 +39,25 @@ export function UsersPage() {
     loadUsers();
   }, []);
 
+  useEffect(() => {
+    if (!showAddUser) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setShowAddUser(false);
+    }
+    document.addEventListener("keydown", onKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [showAddUser]);
+
+  function openAddUser() {
+    setFormError("");
+    setShowAddUser(true);
+  }
+
   async function handleCreateUser(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError("");
@@ -55,6 +75,7 @@ export function UsersPage() {
         role: "USER",
         department: "",
       });
+      setShowAddUser(false);
       await loadUsers();
     } catch (error) {
       setFormError(
@@ -71,68 +92,13 @@ export function UsersPage() {
         eyebrow="ORGANIZATION"
         title="Users"
         description="Manage who can access your workspace and what they can do."
-        action={<Button icon={UserPlus}>Add user</Button>}
+        action={
+          <Button icon={UserPlus} onClick={openAddUser}>
+            Add user
+          </Button>
+        }
       />
       <section className="panel">
-        <form
-          onSubmit={handleCreateUser}
-          className="settings-form"
-          style={{ marginBottom: 24 }}
-        >
-          <h2>Add user</h2>
-          <div className="form-grid">
-            <Field label="Name">
-              <input
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="Jordan Lee"
-                required
-              />
-            </Field>
-            <Field label="Email">
-              <input
-                type="email"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                placeholder="jordan@company.com"
-                required
-              />
-            </Field>
-            <Field label="Department">
-              <input
-                value={form.department}
-                onChange={(e) =>
-                  setForm({ ...form, department: e.target.value })
-                }
-                placeholder="Finance"
-              />
-            </Field>
-            <Field label="Role">
-              <select
-                value={form.role}
-                onChange={(e) =>
-                  setForm({ ...form, role: e.target.value as "ADMIN" | "USER" })
-                }
-              >
-                <option value="USER">Member</option>
-                <option value="ADMIN">Admin</option>
-              </select>
-            </Field>
-            <Field label="Temporary password">
-              <input
-                type="password"
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                placeholder="At least 8 characters"
-                required
-              />
-            </Field>
-          </div>
-          {formError && <div className="error-banner">{formError}</div>}
-          <Button type="submit" disabled={saving}>
-            {saving ? "Adding user…" : "Add user"}
-          </Button>
-        </form>
         <div className="table-wrap">
           <table>
             <thead>
@@ -175,10 +141,113 @@ export function UsersPage() {
                   </td>
                 </tr>
               ))}
+              {users.length === 0 && (
+                <tr>
+                  <td colSpan={6}>No users yet.</td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
       </section>
+      {showAddUser && (
+        <div
+          className="modal-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setShowAddUser(false);
+          }}
+        >
+          <div
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="add-user-title"
+          >
+            <div className="modal-head">
+              <h2 id="add-user-title">Add user</h2>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="Close"
+                onClick={() => setShowAddUser(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <form onSubmit={handleCreateUser}>
+              <div className="modal-body">
+                <div className="form-grid">
+                  <Field label="Name">
+                    <input
+                      autoFocus
+                      value={form.name}
+                      onChange={(e) => setForm({ ...form, name: e.target.value })}
+                      placeholder="Jordan Lee"
+                      required
+                    />
+                  </Field>
+                  <Field label="Email">
+                    <input
+                      type="email"
+                      value={form.email}
+                      onChange={(e) => setForm({ ...form, email: e.target.value })}
+                      placeholder="jordan@company.com"
+                      required
+                    />
+                  </Field>
+                  <Field label="Department">
+                    <input
+                      value={form.department}
+                      onChange={(e) =>
+                        setForm({ ...form, department: e.target.value })
+                      }
+                      placeholder="Finance"
+                    />
+                  </Field>
+                  <Field label="Role">
+                    <select
+                      value={form.role}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          role: e.target.value as "ADMIN" | "USER",
+                        })
+                      }
+                    >
+                      <option value="USER">Member</option>
+                      <option value="ADMIN">Admin</option>
+                    </select>
+                  </Field>
+                  <Field label="Temporary password">
+                    <input
+                      type="password"
+                      value={form.password}
+                      onChange={(e) =>
+                        setForm({ ...form, password: e.target.value })
+                      }
+                      placeholder="At least 8 characters"
+                      required
+                    />
+                  </Field>
+                </div>
+                {formError && <div className="error-banner">{formError}</div>}
+              </div>
+              <div className="modal-actions">
+                <Button
+                  variant="secondary"
+                  onClick={() => setShowAddUser(false)}
+                  disabled={saving}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={saving}>
+                  {saving ? "Adding user…" : "Add user"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   );
 }

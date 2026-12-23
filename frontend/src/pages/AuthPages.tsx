@@ -17,7 +17,7 @@ export function Login() {
     setError("");
     setSubmitting(true);
     try {
-      await demoLogin("USER");
+      await demoLogin("ADMIN");
       navigate("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to start the demo.");
@@ -103,7 +103,7 @@ export function Register() {
     setError("");
     setSubmitting(true);
     try {
-      await demoLogin("USER");
+      await demoLogin("ADMIN");
       navigate("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to start the demo.");
