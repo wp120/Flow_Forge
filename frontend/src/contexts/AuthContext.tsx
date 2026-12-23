@@ -7,13 +7,15 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { apiFetch } from "../lib/api";
-import type { CurrentUser } from "../types/auth";
+import { apiFetch, waitForBackend } from "../lib/api";
+import type { BackendStatus, CurrentUser } from "../types/auth";
 
 type AuthContextValue = {
   currentUser: CurrentUser | null;
   isAuthenticated: boolean;
   loading: boolean;
+  backendStatus: BackendStatus;
+  retryBackend: () => void;
   login: (email: string, password: string) => Promise<void>;
   demoLogin: (role?: "ADMIN" | "USER") => Promise<void>;
   register: (payload: {
@@ -31,6 +33,8 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [backendStatus, setBackendStatus] = useState<BackendStatus>("waking");
+  const [retryCount, setRetryCount] = useState(0);
 
   const refreshUser = useCallback(async () => {
     try {
@@ -43,9 +47,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  useEffect(() => {
-    refreshUser();
+  const initialize = useCallback(async () => {
+    try {
+      await waitForBackend();
+      setBackendStatus("ready");
+      await refreshUser();
+    } catch {
+      setBackendStatus("unavailable");
+      setCurrentUser(null);
+    } finally {
+      setLoading(false);
+    }
   }, [refreshUser]);
+
+  useEffect(() => {
+    initialize();
+  }, [initialize, retryCount]);
+
+  const retryBackend = useCallback(() => {
+    setBackendStatus("waking");
+    setLoading(true);
+    setRetryCount((count) => count + 1);
+  }, []);
 
   const login = useCallback(async (email: string, password: string) => {
     const data = await apiFetch<{ user: CurrentUser; message?: string }>(
@@ -103,13 +126,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       currentUser,
       isAuthenticated: Boolean(currentUser),
       loading,
+      backendStatus,
+      retryBackend,
       login,
       demoLogin,
       register,
       logout,
       refreshUser,
     }),
-    [currentUser, loading, login, demoLogin, logout, refreshUser, register],
+    [
+      currentUser,
+      loading,
+      backendStatus,
+      retryBackend,
+      login,
+      demoLogin,
+      register,
+      logout,
+      refreshUser,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

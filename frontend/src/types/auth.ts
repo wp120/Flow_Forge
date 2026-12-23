@@ -1,3 +1,5 @@
+export type BackendStatus = "waking" | "ready" | "unavailable";
+
 export type CurrentUser = {
   id: string;
   name: string;

@@ -61,6 +61,7 @@
 .auth-loading-mark span { width: 18px; height: 18px; border: 2px solid #ffffff59; border-top-color: var(--on-accent); border-radius: 50%; animation: auth-spin .8s linear infinite; }
 .auth-loading-brand { font: 700 22px/1 'Space Grotesk', sans-serif; letter-spacing: -.7px; color: var(--ink); }
 .auth-loading-message { margin-top: 10px; color: var(--muted); font-size: 13px; }
+.auth-loading-action { margin-top: 18px; }
 @keyframes auth-spin { to { transform: rotate(360deg); } }
 
 .icon-button .notification-dot { position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--line); }

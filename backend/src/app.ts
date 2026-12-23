@@ -260,6 +260,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
 }
 
 app.get("/health", (_req, res) => {
+  res.set("Cache-Control", "no-store");
   res.json({ status: "ok" });
 });
 

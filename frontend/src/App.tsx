@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   BrowserRouter,
   Navigate,
@@ -5,7 +6,9 @@ import {
   Route,
   Routes,
 } from "react-router-dom";
+import { Button } from "./components/ui";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import type { BackendStatus } from "./types/auth";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { AppShell } from "./layouts/AppShell";
 import { Login, Register, ForgotPassword } from "./pages/AuthPages";
@@ -19,7 +22,13 @@ import {
   SettingsPage,
 } from "./pages/OrganizationPages";
 
-function LoadingScreen({ message = "Loading..." }: { message?: string }) {
+function LoadingScreen({
+  message = "Loading...",
+  action,
+}: {
+  message?: string;
+  action?: ReactNode;
+}) {
   return (
     <div className="auth-loading" role="status" aria-live="polite">
       <div className="auth-loading-card">
@@ -28,16 +37,48 @@ function LoadingScreen({ message = "Loading..." }: { message?: string }) {
         </div>
         <p className="auth-loading-brand">FlowForge</p>
         <p className="auth-loading-message">{message}</p>
+        {action && <div className="auth-loading-action">{action}</div>}
       </div>
     </div>
   );
 }
 
-function ProtectedRoute() {
-  const { isAuthenticated, loading } = useAuth();
+function AuthLoadingScreen({
+  backendStatus,
+  retryBackend,
+  message = "Waking up your workspace...",
+}: {
+  backendStatus: BackendStatus;
+  retryBackend: () => void;
+  message?: string;
+}) {
+  const unavailable = backendStatus === "unavailable";
+  return (
+    <LoadingScreen
+      message={
+        unavailable
+          ? "The server is taking longer than usual to start."
+          : message
+      }
+      action={
+        unavailable ? (
+          <Button onClick={retryBackend}>Try again</Button>
+        ) : undefined
+      }
+    />
+  );
+}
 
-  if (loading) {
-    return <LoadingScreen message="Loading your workspace..." />;
+function ProtectedRoute() {
+  const { isAuthenticated, loading, backendStatus, retryBackend } = useAuth();
+
+  if (loading || backendStatus === "unavailable") {
+    return (
+      <AuthLoadingScreen
+        backendStatus={backendStatus}
+        retryBackend={retryBackend}
+      />
+    );
   }
 
   if (!isAuthenticated) {
@@ -48,10 +89,16 @@ function ProtectedRoute() {
 }
 
 function PublicOnlyRoute() {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading, backendStatus, retryBackend } = useAuth();
 
-  if (loading) {
-    return <LoadingScreen />;
+  if (loading || backendStatus === "unavailable") {
+    return (
+      <AuthLoadingScreen
+        backendStatus={backendStatus}
+        retryBackend={retryBackend}
+        message="Loading..."
+      />
+    );
   }
 
   if (isAuthenticated) {
