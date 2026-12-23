@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bell, ChevronRight, LogOut, Menu, Settings, X } from "lucide-react";
+import { Bell, ChevronRight, LogOut, Menu, Moon, Settings, Sun, X } from "lucide-react";
 import {
   Link,
   NavLink,
@@ -18,6 +18,7 @@ import {
   Users,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
+import { useTheme } from "../contexts/ThemeContext";
 import { apiFetch } from "../lib/api";
 
 const navItems: {
@@ -36,6 +37,7 @@ const navItems: {
 
 export function AppShell() {
   const { currentUser, logout, demoLogin } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const [open, setOpen] = useState(false);
   const [switchingDemoRole, setSwitchingDemoRole] = useState(false);
   const [demoSwitchError, setDemoSwitchError] = useState("");
@@ -188,6 +190,16 @@ export function AppShell() {
                   .join(" / ")}
           </div>
           <div className="topbar-actions">
+            <button
+              type="button"
+              className="icon-button"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              aria-pressed={theme === "dark"}
+              title={theme === "dark" ? "Light mode" : "Dark mode"}
+            >
+              {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
             <Link
               className="icon-button"
               aria-label="Notifications"
@@ -225,9 +237,11 @@ export function AppShell() {
               type="button"
               onClick={handleLogout}
               className="logout"
+              aria-label="Log out"
               title="Log out"
             >
-              <LogOut size={17} />
+              <LogOut size={16} />
+              <span>Log out</span>
             </button>
           </div>
         </header>

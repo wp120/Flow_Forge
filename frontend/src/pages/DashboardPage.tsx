@@ -1,13 +1,14 @@
 import {
   ClipboardList,
   ChevronRight,
-  Plus,
+  FileText,
+  GitBranch,
   SlidersHorizontal,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { RequestTable } from "../components/RequestTable";
-import { Button, PageHeader } from "../components/ui";
+import { PageHeader } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
 import { apiFetch } from "../lib/api";
 import type { RequestSummary } from "../types/workflow";
@@ -48,7 +49,16 @@ export function Dashboard() {
         eyebrow="MONDAY, SEPTEMBER 16, 2026"
         title={`Good morning, ${currentUser?.name}`}
         description="Here’s what is moving through Northstar Studio today."
-        action={<Button icon={Plus}>New request</Button>}
+        action={
+          <div className="header-actions">
+            <Link to="/forms" className="button button-primary">
+              <FileText size={16} /> See forms
+            </Link>
+            <Link to="/workflows" className="button button-secondary">
+              <GitBranch size={16} /> See workflows
+            </Link>
+          </div>
+        }
       />
       <div className="metric-grid">
         {[
