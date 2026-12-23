@@ -1,4 +1,5 @@
 import "./env";
+import http from "node:http";
 import { Worker } from "bullmq";
 import IORedis from "ioredis";
 import { PrismaClient } from "@prisma/client";
@@ -82,12 +83,38 @@ const cleanupInterval = setInterval(() => {
   cleanupAbandonedUploads().catch((error) => console.error("Abandoned upload cleanup failed:", error));
 }, 24 * 60 * 60 * 1000);
 
+connection.on("error", (error) => {
+  console.error("Notification worker Redis error:", error);
+});
+
+worker.on("error", (error) => console.error("Notification worker error:", error));
 worker.on("completed", (job) => console.log(`Notification job ${job.id} completed.`));
 worker.on("failed", (job, error) => console.error(`Notification job ${job?.id} failed:`, error));
+
+const healthServer = http.createServer((req, res) => {
+  if (req.method === "GET" && req.url === "/health") {
+    res.writeHead(200, {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+    });
+    res.end(JSON.stringify({ status: "ok" }));
+    return;
+  }
+  res.writeHead(404, { "Content-Type": "application/json" });
+  res.end(JSON.stringify({ message: "Not found." }));
+});
+
+const healthPort = Number(process.env.WORKER_PORT) || Number(process.env.PORT) || 3002;
+healthServer.listen(healthPort, () => {
+  console.log(`FlowForge worker health check listening on port ${healthPort}`);
+});
 
 async function shutdown() {
   await worker.close();
   clearInterval(cleanupInterval);
+  await new Promise<void>((resolve, reject) => {
+    healthServer.close((error) => (error ? reject(error) : resolve()));
+  });
   await connection.quit();
   await prisma.$disconnect();
   process.exit(0);
