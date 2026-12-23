@@ -18,11 +18,25 @@ import {
   SettingsPage,
 } from "./pages/OrganizationPages";
 
+function LoadingScreen({ message = "Loading..." }: { message?: string }) {
+  return (
+    <div className="auth-loading" role="status" aria-live="polite">
+      <div className="auth-loading-card">
+        <div className="auth-loading-mark" aria-hidden="true">
+          <span />
+        </div>
+        <p className="auth-loading-brand">FlowForge</p>
+        <p className="auth-loading-message">{message}</p>
+      </div>
+    </div>
+  );
+}
+
 function ProtectedRoute() {
   const { isAuthenticated, loading } = useAuth();
 
   if (loading) {
-    return <div className="auth-loading">Loading your workspace…</div>;
+    return <LoadingScreen message="Loading your workspace..." />;
   }
 
   if (!isAuthenticated) {
@@ -36,7 +50,7 @@ function PublicOnlyRoute() {
   const { isAuthenticated, loading } = useAuth();
 
   if (loading) {
-    return <div className="auth-loading">Loading…</div>;
+    return <LoadingScreen />;
   }
 
   if (isAuthenticated) {
